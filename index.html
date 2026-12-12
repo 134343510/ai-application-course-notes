@@ -1,0 +1,1914 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="人工智能应用课程学习笔记：从 DeepSeek 接入 Codex 到使用 GitHub 发布网页。">
+  <meta name="theme-color" content="#14342b">
+  <title>从模型到网页｜人工智能应用课程学习笔记</title>
+  <style>
+    :root {
+      --ink: #16221e;
+      --ink-soft: #586660;
+      --paper: #f6f3ea;
+      --paper-deep: #ece7da;
+      --card: rgba(255, 255, 255, 0.72);
+      --green: #14342b;
+      --green-2: #27594a;
+      --lime: #c8e86b;
+      --lime-soft: #e9f4bd;
+      --orange: #e7773d;
+      --line: rgba(20, 52, 43, 0.15);
+      --shadow: 0 24px 70px rgba(38, 54, 47, 0.12);
+      --radius: 24px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      overflow-x: hidden;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 8% 8%, rgba(200, 232, 107, 0.3), transparent 26rem),
+        radial-gradient(circle at 96% 24%, rgba(231, 119, 61, 0.12), transparent 24rem),
+        var(--paper);
+      font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.75;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    ::selection {
+      color: var(--green);
+      background: var(--lime);
+    }
+
+    a {
+      color: inherit;
+    }
+
+    button {
+      font: inherit;
+    }
+
+    .progress {
+      position: fixed;
+      inset: 0 auto auto 0;
+      z-index: 100;
+      width: 0;
+      height: 3px;
+      background: var(--lime);
+      box-shadow: 0 0 12px rgba(200, 232, 107, 0.8);
+    }
+
+    .shell {
+      width: min(1160px, calc(100% - 40px));
+      margin: 0 auto;
+    }
+
+    .nav {
+      position: sticky;
+      top: 0;
+      z-index: 90;
+      padding: 14px 0;
+      border-bottom: 1px solid transparent;
+      transition: background 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+    }
+
+    .nav.is-scrolled {
+      border-color: var(--line);
+      background: rgba(246, 243, 234, 0.88);
+      box-shadow: 0 12px 30px rgba(20, 52, 43, 0.05);
+      backdrop-filter: blur(16px);
+    }
+
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--green);
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-decoration: none;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      border-radius: 50%;
+      background: var(--green);
+      color: var(--lime);
+      font-family: Georgia, serif;
+      font-size: 20px;
+      font-style: italic;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      font-size: 14px;
+      font-weight: 650;
+    }
+
+    .nav-links a {
+      position: relative;
+      text-decoration: none;
+    }
+
+    .nav-links a::after {
+      position: absolute;
+      right: 0;
+      bottom: -4px;
+      left: 0;
+      height: 1px;
+      content: "";
+      background: var(--green);
+      transform: scaleX(0);
+      transform-origin: right;
+      transition: transform 180ms ease;
+    }
+
+    .nav-links a:hover::after,
+    .nav-links a:focus-visible::after {
+      transform: scaleX(1);
+      transform-origin: left;
+    }
+
+    .nav-cta {
+      padding: 9px 16px;
+      border: 1px solid var(--green);
+      border-radius: 999px;
+      transition: color 180ms ease, background 180ms ease;
+    }
+
+    .nav-cta:hover {
+      color: var(--lime);
+      background: var(--green);
+    }
+
+    .menu-button {
+      display: none;
+      width: 42px;
+      height: 42px;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.6);
+      color: var(--green);
+      cursor: pointer;
+    }
+
+    .hero {
+      position: relative;
+      display: grid;
+      min-height: 700px;
+      align-items: center;
+      padding: 90px 0 100px;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      position: absolute;
+      top: 11%;
+      right: -4%;
+      width: 390px;
+      height: 390px;
+      border: 1px solid rgba(20, 52, 43, 0.16);
+      border-radius: 50%;
+      content: "";
+    }
+
+    .hero::after {
+      position: absolute;
+      top: calc(11% + 58px);
+      right: calc(-4% + 58px);
+      width: 274px;
+      height: 274px;
+      border: 1px dashed rgba(20, 52, 43, 0.16);
+      border-radius: 50%;
+      content: "";
+      animation: spin 40s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .hero-grid {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
+      align-items: center;
+      gap: 80px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+      color: var(--green-2);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+      width: 28px;
+      height: 2px;
+      content: "";
+      background: var(--orange);
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin-top: 0;
+    }
+
+    h1 {
+      max-width: 760px;
+      margin-bottom: 28px;
+      font-family: "Noto Serif SC", "Songti SC", STSong, serif;
+      font-size: clamp(48px, 7vw, 92px);
+      font-weight: 800;
+      letter-spacing: -0.055em;
+      line-height: 1.03;
+    }
+
+    .hero-highlight {
+      position: relative;
+      display: inline-block;
+      color: var(--green);
+      z-index: 0;
+    }
+
+    .hero-highlight::after {
+      position: absolute;
+      right: -2%;
+      bottom: 5%;
+      left: -2%;
+      height: 18%;
+      content: "";
+      background: var(--lime);
+      z-index: -1;
+      transform: rotate(-1.5deg);
+    }
+
+    .hero-copy {
+      max-width: 650px;
+      margin-bottom: 32px;
+      color: var(--ink-soft);
+      font-size: 18px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 52px;
+      padding: 0 22px;
+      border: 1px solid var(--green);
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 750;
+      text-decoration: none;
+      transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
+    }
+
+    .button:hover {
+      transform: translateY(-2px);
+    }
+
+    .button-primary {
+      color: var(--paper);
+      background: var(--green);
+      box-shadow: 0 10px 24px rgba(20, 52, 43, 0.2);
+    }
+
+    .button-primary:hover {
+      background: var(--green-2);
+      box-shadow: 0 14px 30px rgba(20, 52, 43, 0.24);
+    }
+
+    .button-ghost {
+      background: rgba(255, 255, 255, 0.35);
+    }
+
+    .hero-card {
+      position: relative;
+      padding: 26px;
+      border: 1px solid rgba(20, 52, 43, 0.12);
+      border-radius: 30px;
+      background: rgba(255, 255, 255, 0.58);
+      box-shadow: var(--shadow);
+      transform: rotate(2.5deg);
+      backdrop-filter: blur(12px);
+    }
+
+    .hero-card::before {
+      position: absolute;
+      top: -15px;
+      right: 34px;
+      width: 90px;
+      height: 30px;
+      content: "";
+      background: rgba(200, 232, 107, 0.78);
+      transform: rotate(-7deg);
+    }
+
+    .editor-top {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .editor-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #ccd2cb;
+    }
+
+    .editor-dot:nth-child(1) { background: #e7773d; }
+    .editor-dot:nth-child(2) { background: #e4c557; }
+    .editor-dot:nth-child(3) { background: #7fb487; }
+
+    .editor-file {
+      margin-left: auto;
+      color: var(--ink-soft);
+      font-family: Consolas, monospace;
+      font-size: 11px;
+    }
+
+    .code-lines {
+      max-width: 100%;
+      padding: 26px 0 16px;
+      overflow-x: auto;
+      font-family: "SFMono-Regular", Consolas, monospace;
+      font-size: 13px;
+      line-height: 2;
+    }
+
+    .code-line {
+      display: flex;
+      gap: 16px;
+      white-space: nowrap;
+    }
+
+    .line-num {
+      width: 14px;
+      color: #9aa69f;
+      text-align: right;
+      user-select: none;
+    }
+
+    .c-green { color: #2b7660; }
+    .c-orange { color: #c45b2a; }
+    .c-muted { color: #87958e; }
+
+    .cursor {
+      display: inline-block;
+      width: 7px;
+      height: 16px;
+      margin-left: 2px;
+      background: var(--green);
+      vertical-align: middle;
+      animation: blink 1s steps(2, start) infinite;
+    }
+
+    @keyframes blink {
+      50% { opacity: 0; }
+    }
+
+    .hero-status {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+      padding: 13px 15px;
+      border-radius: 12px;
+      color: var(--green-2);
+      background: var(--lime-soft);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #4c9b5f;
+      box-shadow: 0 0 0 5px rgba(76, 155, 95, 0.12);
+    }
+
+    .chapter-index {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      padding: 0 0 100px;
+    }
+
+    .index-card {
+      position: relative;
+      min-height: 185px;
+      padding: 24px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, 0.46);
+      text-decoration: none;
+      transition: transform 180ms ease, background 180ms ease, box-shadow 180ms ease;
+    }
+
+    .index-card:hover {
+      background: rgba(255, 255, 255, 0.82);
+      box-shadow: 0 18px 40px rgba(20, 52, 43, 0.08);
+      transform: translateY(-5px);
+    }
+
+    .index-card::after {
+      position: absolute;
+      right: -24px;
+      bottom: -42px;
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      content: "";
+      background: var(--lime-soft);
+    }
+
+    .index-num {
+      display: block;
+      margin-bottom: 24px;
+      color: var(--orange);
+      font-family: Georgia, serif;
+      font-size: 14px;
+      font-style: italic;
+    }
+
+    .index-card h3 {
+      margin-bottom: 8px;
+      font-family: "Noto Serif SC", "Songti SC", serif;
+      font-size: 21px;
+    }
+
+    .index-card p {
+      margin-bottom: 0;
+      color: var(--ink-soft);
+      font-size: 13px;
+    }
+
+    .section {
+      padding: 108px 0;
+    }
+
+    .section-dark {
+      color: var(--paper);
+      background: var(--green);
+    }
+
+    .section-paper-deep {
+      background: rgba(236, 231, 218, 0.72);
+    }
+
+    .section-heading {
+      display: grid;
+      grid-template-columns: minmax(0, 0.72fr) minmax(300px, 0.28fr);
+      align-items: end;
+      gap: 80px;
+      margin-bottom: 58px;
+    }
+
+    .section-kicker {
+      display: block;
+      margin-bottom: 14px;
+      color: var(--orange);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    .section-dark .section-kicker {
+      color: var(--lime);
+    }
+
+    h2 {
+      margin-bottom: 0;
+      font-family: "Noto Serif SC", "Songti SC", STSong, serif;
+      font-size: clamp(38px, 5vw, 64px);
+      font-weight: 800;
+      letter-spacing: -0.045em;
+      line-height: 1.14;
+    }
+
+    .section-heading > p {
+      margin-bottom: 5px;
+      color: var(--ink-soft);
+      font-size: 15px;
+    }
+
+    .section-dark .section-heading > p {
+      color: rgba(246, 243, 234, 0.7);
+    }
+
+    .benefit-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .benefit {
+      position: relative;
+      min-height: 260px;
+      padding: 32px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, 0.5);
+    }
+
+    .benefit:first-child {
+      grid-column: 1 / -1;
+      min-height: 220px;
+      padding-right: 42%;
+      color: var(--paper);
+      background: var(--green-2);
+    }
+
+    .benefit-icon {
+      display: grid;
+      width: 44px;
+      height: 44px;
+      margin-bottom: 28px;
+      place-items: center;
+      border-radius: 13px;
+      color: var(--green);
+      background: var(--lime);
+      font-family: Georgia, serif;
+      font-size: 20px;
+      font-style: italic;
+      font-weight: 700;
+    }
+
+    .benefit h3 {
+      margin-bottom: 10px;
+      font-size: 21px;
+      line-height: 1.35;
+    }
+
+    .benefit p {
+      margin-bottom: 0;
+      color: var(--ink-soft);
+      font-size: 14px;
+    }
+
+    .benefit:first-child h3 {
+      max-width: 520px;
+      font-family: "Noto Serif SC", "Songti SC", serif;
+      font-size: clamp(25px, 4vw, 38px);
+      letter-spacing: -0.03em;
+    }
+
+    .benefit:first-child p {
+      max-width: 550px;
+      color: rgba(246, 243, 234, 0.72);
+    }
+
+    .orbital {
+      position: absolute;
+      right: 8%;
+      bottom: -30%;
+      width: 290px;
+      height: 290px;
+      border: 1px solid rgba(200, 232, 107, 0.28);
+      border-radius: 50%;
+    }
+
+    .orbital::before,
+    .orbital::after {
+      position: absolute;
+      border: 1px solid rgba(200, 232, 107, 0.2);
+      border-radius: 50%;
+      content: "";
+    }
+
+    .orbital::before {
+      inset: 35px;
+    }
+
+    .orbital::after {
+      inset: 80px;
+      background: rgba(200, 232, 107, 0.12);
+    }
+
+    .path-list {
+      display: grid;
+      gap: 14px;
+      margin-top: 40px;
+    }
+
+    .path-item {
+      display: grid;
+      grid-template-columns: 72px minmax(0, 1fr);
+      gap: 28px;
+      padding: 30px 0;
+      border-top: 1px solid rgba(246, 243, 234, 0.18);
+    }
+
+    .path-item:last-child {
+      border-bottom: 1px solid rgba(246, 243, 234, 0.18);
+    }
+
+    .step-number {
+      display: grid;
+      width: 54px;
+      height: 54px;
+      place-items: center;
+      border: 1px solid rgba(200, 232, 107, 0.45);
+      border-radius: 50%;
+      color: var(--lime);
+      font-family: Georgia, serif;
+      font-size: 20px;
+      font-style: italic;
+    }
+
+    .path-content {
+      display: grid;
+      grid-template-columns: minmax(220px, 0.62fr) minmax(0, 1.38fr);
+      gap: 54px;
+      padding-top: 6px;
+    }
+
+    .path-content h3 {
+      margin-bottom: 0;
+      font-size: 21px;
+      line-height: 1.4;
+    }
+
+    .path-content p {
+      margin-bottom: 0;
+      color: rgba(246, 243, 234, 0.67);
+      font-size: 14px;
+    }
+
+    .note-banner {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      margin-top: 28px;
+      padding: 20px 22px;
+      border: 1px solid rgba(200, 232, 107, 0.3);
+      border-radius: 15px;
+      color: rgba(246, 243, 234, 0.72);
+      background: rgba(255, 255, 255, 0.04);
+      font-size: 13px;
+    }
+
+    .note-mark {
+      display: grid;
+      flex: 0 0 auto;
+      width: 24px;
+      height: 24px;
+      place-items: center;
+      border-radius: 50%;
+      color: var(--green);
+      background: var(--lime);
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .workflow {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-top: 46px;
+    }
+
+    .workflow-card {
+      position: relative;
+      min-height: 245px;
+      padding: 26px 22px;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.58);
+    }
+
+    .workflow-card:not(:last-child)::after {
+      position: absolute;
+      top: 52px;
+      right: -17px;
+      z-index: 2;
+      width: 18px;
+      height: 1px;
+      content: "";
+      background: var(--orange);
+    }
+
+    .workflow-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 40px;
+      color: var(--orange);
+      font-family: Georgia, serif;
+      font-size: 13px;
+      font-style: italic;
+    }
+
+    .workflow-label span:last-child {
+      font-family: "Noto Sans SC", sans-serif;
+      font-size: 10px;
+      font-style: normal;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .workflow-card h3 {
+      margin-bottom: 12px;
+      font-size: 18px;
+    }
+
+    .workflow-card p {
+      margin-bottom: 0;
+      color: var(--ink-soft);
+      font-size: 13px;
+    }
+
+    .code-panel {
+      display: grid;
+      grid-template-columns: minmax(0, 1.08fr) minmax(320px, 0.92fr);
+      gap: 50px;
+      align-items: stretch;
+      margin-top: 64px;
+    }
+
+    .code-window {
+      padding: 24px;
+      overflow: hidden;
+      border-radius: 22px;
+      color: #eaf3ee;
+      background: #101914;
+      box-shadow: 0 20px 50px rgba(11, 24, 18, 0.2);
+    }
+
+    .window-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+    }
+
+    .window-title {
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      color: #aab8b0;
+    }
+
+    .copy-button {
+      padding: 6px 11px;
+      border: 1px solid rgba(200, 232, 107, 0.35);
+      border-radius: 8px;
+      color: var(--lime);
+      background: transparent;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .copy-button:hover {
+      color: var(--green);
+      background: var(--lime);
+    }
+
+    pre {
+      margin: 22px 0 0;
+      overflow-x: auto;
+      color: #d7e1db;
+      font-family: "SFMono-Regular", Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.9;
+      white-space: pre-wrap;
+    }
+
+    .prompt-guide {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 10px 0;
+    }
+
+    .prompt-guide h3 {
+      margin-bottom: 18px;
+      font-family: "Noto Serif SC", "Songti SC", serif;
+      font-size: 28px;
+    }
+
+    .guide-item {
+      display: grid;
+      grid-template-columns: 28px minmax(0, 1fr);
+      gap: 12px;
+      padding: 16px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .guide-item:last-child {
+      border-bottom: 0;
+    }
+
+    .guide-check {
+      display: grid;
+      width: 24px;
+      height: 24px;
+      margin-top: 2px;
+      place-items: center;
+      border-radius: 50%;
+      color: var(--green);
+      background: var(--lime-soft);
+      font-size: 11px;
+      font-weight: 900;
+    }
+
+    .guide-item strong {
+      display: block;
+      margin-bottom: 2px;
+      font-size: 14px;
+    }
+
+    .guide-item span {
+      color: var(--ink-soft);
+      font-size: 13px;
+    }
+
+    .publish-grid {
+      display: grid;
+      grid-template-columns: 0.72fr 1.28fr;
+      gap: 80px;
+      align-items: start;
+    }
+
+    .publish-intro {
+      position: sticky;
+      top: 110px;
+    }
+
+    .publish-intro h2 {
+      margin-bottom: 24px;
+    }
+
+    .publish-intro > p {
+      margin-bottom: 28px;
+      color: var(--ink-soft);
+    }
+
+    .big-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--green);
+      color: var(--green);
+      font-size: 14px;
+      font-weight: 800;
+      text-decoration: none;
+    }
+
+    .publish-steps {
+      position: relative;
+      display: grid;
+      gap: 18px;
+    }
+
+    .publish-steps::before {
+      position: absolute;
+      top: 20px;
+      bottom: 20px;
+      left: 26px;
+      width: 1px;
+      content: "";
+      background: var(--line);
+    }
+
+    .publish-step {
+      position: relative;
+      display: grid;
+      grid-template-columns: 54px minmax(0, 1fr);
+      gap: 24px;
+      padding: 25px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.7);
+    }
+
+    .publish-step-num {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      width: 52px;
+      height: 52px;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      color: var(--green);
+      background: var(--paper);
+      font-family: Georgia, serif;
+      font-size: 19px;
+      font-style: italic;
+      font-weight: 700;
+    }
+
+    .publish-step h3 {
+      margin-bottom: 8px;
+      font-size: 18px;
+    }
+
+    .publish-step p {
+      margin-bottom: 0;
+      color: var(--ink-soft);
+      font-size: 13px;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .chip {
+      padding: 4px 9px;
+      border: 1px solid rgba(20, 52, 43, 0.13);
+      border-radius: 999px;
+      color: var(--green-2);
+      background: var(--lime-soft);
+      font-family: Consolas, monospace;
+      font-size: 11px;
+    }
+
+    .checklist {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-top: 48px;
+    }
+
+    .check-card {
+      padding: 26px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.58);
+      border: 1px solid var(--line);
+    }
+
+    .check-card .symbol {
+      display: block;
+      margin-bottom: 30px;
+      color: var(--orange);
+      font-size: 26px;
+      line-height: 1;
+    }
+
+    .check-card h3 {
+      margin-bottom: 10px;
+      font-size: 17px;
+    }
+
+    .check-card p {
+      margin-bottom: 0;
+      color: var(--ink-soft);
+      font-size: 13px;
+    }
+
+    .takeaways {
+      display: grid;
+      grid-template-columns: 0.92fr 1.08fr;
+      gap: 80px;
+      align-items: center;
+    }
+
+    .takeaway-quote {
+      position: relative;
+      padding: 20px 0 20px 36px;
+      border-left: 4px solid var(--lime);
+      font-family: "Noto Serif SC", "Songti SC", serif;
+      font-size: clamp(28px, 4vw, 44px);
+      font-weight: 700;
+      letter-spacing: -0.035em;
+      line-height: 1.45;
+    }
+
+    .takeaway-list {
+      display: grid;
+      gap: 22px;
+    }
+
+    .takeaway {
+      display: grid;
+      grid-template-columns: 38px minmax(0, 1fr);
+      gap: 14px;
+    }
+
+    .takeaway-index {
+      color: var(--lime);
+      font-family: Georgia, serif;
+      font-size: 13px;
+      font-style: italic;
+    }
+
+    .takeaway h3 {
+      margin-bottom: 6px;
+      font-size: 18px;
+    }
+
+    .takeaway p {
+      margin-bottom: 0;
+      color: rgba(246, 243, 234, 0.64);
+      font-size: 13px;
+    }
+
+    .ending {
+      padding: 110px 0;
+      text-align: center;
+    }
+
+    .ending-mark {
+      display: grid;
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 28px;
+      place-items: center;
+      border-radius: 50%;
+      color: var(--green);
+      background: var(--lime);
+      font-family: Georgia, serif;
+      font-size: 30px;
+      font-style: italic;
+    }
+
+    .ending h2 {
+      max-width: 800px;
+      margin: 0 auto 22px;
+    }
+
+    .ending p {
+      max-width: 600px;
+      margin: 0 auto 34px;
+      color: var(--ink-soft);
+    }
+
+    footer {
+      padding: 28px 0;
+      border-top: 1px solid var(--line);
+      color: var(--ink-soft);
+      font-size: 12px;
+    }
+
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .footer-note {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .toast {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      z-index: 120;
+      padding: 12px 18px;
+      border-radius: 12px;
+      color: var(--paper);
+      background: var(--green);
+      box-shadow: var(--shadow);
+      font-size: 13px;
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 180ms ease, transform 180ms ease;
+    }
+
+    .toast.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 600ms ease, transform 600ms ease;
+    }
+
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+      .reveal {
+        opacity: 1;
+        transform: none;
+      }
+    }
+
+    @media (max-width: 900px) {
+      .nav-links {
+        display: none;
+      }
+
+      .menu-button {
+        display: grid;
+        place-items: center;
+      }
+
+      .nav-links.is-open {
+        position: absolute;
+        top: 62px;
+        right: 20px;
+        left: 20px;
+        display: grid;
+        gap: 0;
+        padding: 12px;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: var(--paper);
+        box-shadow: var(--shadow);
+      }
+
+      .nav-links.is-open a {
+        padding: 12px;
+      }
+
+      .nav-cta {
+        text-align: center;
+      }
+
+      .hero {
+        min-height: auto;
+        padding: 80px 0;
+      }
+
+      .hero-grid {
+        grid-template-columns: 1fr;
+        gap: 60px;
+      }
+
+      .hero-card {
+        max-width: 520px;
+        transform: rotate(1deg);
+      }
+
+      .hero::before,
+      .hero::after {
+        display: none;
+      }
+
+      .chapter-index {
+        grid-template-columns: 1fr;
+        padding-bottom: 80px;
+      }
+
+      .index-card {
+        min-height: 0;
+      }
+
+      .section {
+        padding: 80px 0;
+      }
+
+      .section-heading {
+        grid-template-columns: 1fr;
+        gap: 22px;
+      }
+
+      .benefit:first-child {
+        padding-right: 32px;
+      }
+
+      .orbital {
+        opacity: 0.35;
+      }
+
+      .path-content {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+
+      .workflow {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .workflow-card:not(:last-child)::after {
+        display: none;
+      }
+
+      .code-panel {
+        grid-template-columns: 1fr;
+      }
+
+      .publish-grid {
+        grid-template-columns: 1fr;
+        gap: 42px;
+      }
+
+      .publish-intro {
+        position: static;
+      }
+
+      .takeaways {
+        grid-template-columns: 1fr;
+        gap: 45px;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .shell {
+        width: min(100% - 28px, 1160px);
+      }
+
+      .brand span:last-child {
+        display: none;
+      }
+
+      .hero {
+        padding: 60px 0 70px;
+      }
+
+      h1 {
+        font-size: clamp(44px, 15vw, 68px);
+      }
+
+      .hero-copy {
+        font-size: 16px;
+      }
+
+      .hero-actions {
+        display: grid;
+      }
+
+      .button {
+        width: 100%;
+      }
+
+      .hero-card {
+        padding: 18px;
+      }
+
+      .code-lines {
+        font-size: 11px;
+      }
+
+      .code-line {
+        gap: 10px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+
+      .benefit-grid,
+      .workflow,
+      .checklist {
+        grid-template-columns: 1fr;
+      }
+
+      .benefit:first-child {
+        grid-column: auto;
+      }
+
+      .path-item {
+        grid-template-columns: 46px minmax(0, 1fr);
+        gap: 16px;
+      }
+
+      .step-number {
+        width: 42px;
+        height: 42px;
+        font-size: 16px;
+      }
+
+      .publish-step {
+        grid-template-columns: 42px minmax(0, 1fr);
+        gap: 15px;
+        padding: 20px;
+      }
+
+      .publish-step-num {
+        width: 42px;
+        height: 42px;
+        font-size: 16px;
+      }
+
+      .publish-steps::before {
+        left: 21px;
+      }
+
+      .footer-inner {
+        display: block;
+        text-align: center;
+      }
+
+      .footer-note {
+        justify-content: center;
+        margin-top: 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress" aria-hidden="true"></div>
+
+  <header class="nav" id="nav">
+    <div class="shell nav-inner">
+      <a class="brand" href="#top" aria-label="返回页面顶部">
+        <span class="brand-mark" aria-hidden="true">AI</span>
+        <span>应用笔记 / NOTES</span>
+      </a>
+      <button class="menu-button" id="menuButton" type="button" aria-label="打开导航菜单" aria-expanded="false">
+        <span aria-hidden="true">☰</span>
+      </button>
+      <nav class="nav-links" id="navLinks" aria-label="主导航">
+        <a href="#benefits">课程价值</a>
+        <a href="#practice">实操记录</a>
+        <a href="#publish">发布教程</a>
+        <a href="#summary">学习收获</a>
+        <a class="nav-cta" href="#publish">开始发布</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="shell hero-grid">
+        <div>
+          <span class="eyebrow">AI APPLICATION · LEARNING LOG</span>
+          <h1>从模型<br>到<span class="hero-highlight">公开网页</span></h1>
+          <p class="hero-copy">
+            一份关于人工智能应用课程的真实学习记录。从认识 DeepSeek 与 Codex 的协作方式，
+            到注册 GitHub、创建仓库，再到把自己的作品发布成任何人都能访问的网页。
+          </p>
+          <div class="hero-actions">
+            <a class="button button-primary" href="#practice">查看实操流程 <span aria-hidden="true">↓</span></a>
+            <a class="button button-ghost" href="#benefits">为什么要学 AI 应用？</a>
+          </div>
+        </div>
+        <div class="hero-card" aria-label="课程代码与连接状态示意">
+          <div class="editor-top">
+            <span class="editor-dot"></span>
+            <span class="editor-dot"></span>
+            <span class="editor-dot"></span>
+            <span class="editor-file">first-ai-page.html</span>
+          </div>
+          <div class="code-lines" aria-hidden="true">
+            <div class="code-line"><span class="line-num">1</span><span><span class="c-muted">&lt;!-- idea --&gt;</span></span></div>
+            <div class="code-line"><span class="line-num">2</span><span><span class="c-green">think</span>(<span class="c-orange">"我想分享什么？"</span>)</span></div>
+            <div class="code-line"><span class="line-num">3</span><span><span class="c-muted">→</span> 用模型梳理学习笔记</span></div>
+            <div class="code-line"><span class="line-num">4</span><span><span class="c-muted">→</span> 在 Codex 中完成网页</span></div>
+            <div class="code-line"><span class="line-num">5</span><span><span class="c-muted">→</span> 提交到 GitHub 仓库</span></div>
+            <div class="code-line"><span class="line-num">6</span><span><span class="c-green">publish</span>(<span class="c-orange">"GitHub Pages"</span>)<span class="cursor"></span></span></div>
+          </div>
+          <div class="hero-status">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span>作品已准备好，下一步是公开发布</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <nav class="shell chapter-index" aria-label="笔记章节">
+      <a class="index-card reveal" href="#benefits">
+        <span class="index-num">01 / Why</span>
+        <h3>为什么学</h3>
+        <p>打开工具思维，让 AI 真正参与学习与创造。</p>
+      </a>
+      <a class="index-card reveal" href="#practice">
+        <span class="index-num">02 / How</span>
+        <h3>课上怎么做</h3>
+        <p>连接 DeepSeek 与 Codex，完成第一个网页项目。</p>
+      </a>
+      <a class="index-card reveal" href="#publish">
+        <span class="index-num">03 / Share</span>
+        <h3>如何发布</h3>
+        <p>把本地作品变成可访问、可分享的 GitHub 页面。</p>
+      </a>
+    </nav>
+
+    <section class="section" id="benefits">
+      <div class="shell">
+        <div class="section-heading reveal">
+          <div>
+            <span class="section-kicker">01 · Course Value</span>
+            <h2>学习 AI 应用，<br>不只是学会聊天。</h2>
+          </div>
+          <p>
+            这门课的价值不在于记住多少术语，而在于建立一套新的做事方式：
+            先拆解问题，再选择工具，接着验证结果，最后把成果分享出去。
+          </p>
+        </div>
+
+        <div class="benefit-grid">
+          <article class="benefit reveal">
+            <div class="orbital" aria-hidden="true"></div>
+            <div class="benefit-icon" aria-hidden="true">01</div>
+            <h3>把“不会”变成一次可以开始的探索</h3>
+            <p>
+              AI 能提供思路、示例与反馈，让我们更快跨过陌生任务的起点。
+              但课程也提醒我：AI 给的是起点，最终仍要由人判断、修改和负责。
+            </p>
+          </article>
+          <article class="benefit reveal">
+            <div class="benefit-icon" aria-hidden="true">02</div>
+            <h3>提高学习与表达效率</h3>
+            <p>
+              用模型整理知识、生成大纲、检查文案，再用网页把零散笔记变成清晰的作品。
+              从“看懂”走向“做出来”，知识更容易被真正掌握。
+            </p>
+          </article>
+          <article class="benefit reveal">
+            <div class="benefit-icon" aria-hidden="true">03</div>
+            <h3>理解模型、工具与项目的关系</h3>
+            <p>
+              模型负责理解与生成，Codex 负责在开发环境中执行任务，
+              GitHub 负责版本管理与公开分享。三者组合，才构成完整工作流。
+            </p>
+          </article>
+          <article class="benefit reveal">
+            <div class="benefit-icon" aria-hidden="true">04</div>
+            <h3>建立数字作品与公开表达能力</h3>
+            <p>
+              公开发布让学习不再停留在个人笔记里。一个链接、一份说明和持续更新，
+              都是面向真实读者表达与协作的开始。
+            </p>
+          </article>
+          <article class="benefit reveal">
+            <div class="benefit-icon" aria-hidden="true">05</div>
+            <h3>培养验证与安全意识</h3>
+            <p>
+              API 密钥不能写进网页，生成内容需要核对，发布前要检查链接与权限。
+              AI 应用越方便，越需要清晰的安全边界和质量意识。
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-dark" id="practice">
+      <div class="shell">
+        <div class="section-heading reveal">
+          <div>
+            <span class="section-kicker">02 · Hands-on Practice</span>
+            <h2>DeepSeek × Codex<br>连接与协作</h2>
+          </div>
+          <p>
+            这节课最核心的实践，是理解如何把 DeepSeek 的模型能力接入 Codex 开发环境，
+            再通过自然语言任务，让模型协助完成网页内容与代码。
+          </p>
+        </div>
+
+        <div class="path-list">
+          <article class="path-item reveal">
+            <div class="step-number" aria-hidden="true">01</div>
+            <div class="path-content">
+              <h3>准备账号与 API 密钥</h3>
+              <p>
+                先在 DeepSeek 开放平台注册账号，完成认证并创建 API 密钥。
+                密钥相当于访问服务的“通行证”，只应保存在安全的本地环境变量或配置中，
+                不能直接放进网页、截图或公开仓库。
+              </p>
+            </div>
+          </article>
+          <article class="path-item reveal">
+            <div class="step-number" aria-hidden="true">02</div>
+            <div class="path-content">
+              <h3>在 Codex 中配置模型连接</h3>
+              <p>
+                根据课程所用 Codex 版本，打开对应的模型或 API 配置，
+                填写服务地址、模型名称与密钥。不同版本的操作入口可能不同，
+                应以老师演示和官方文档为准。配置完成后先做一个小测试，
+                确认模型能正常返回结果。
+              </p>
+            </div>
+          </article>
+          <article class="path-item reveal">
+            <div class="step-number" aria-hidden="true">03</div>
+            <div class="path-content">
+              <h3>用自然语言提出开发任务</h3>
+              <p>
+                不只是一句“帮我做个网页”，而是把目标、受众、内容、风格和验收标准说清楚。
+                任务越具体，模型越容易生成可用的初稿；再通过多轮修改，
+                让人负责判断方向和质量。
+              </p>
+            </div>
+          </article>
+          <article class="path-item reveal">
+            <div class="step-number" aria-hidden="true">04</div>
+            <div class="path-content">
+              <h3>检查结果并继续迭代</h3>
+              <p>
+                在浏览器中预览页面，检查桌面与手机端布局、文字内容、交互和链接。
+                发现问题后回到 Codex 说明修改要求。这个过程让我体会到：
+                使用 AI 的关键不是一次生成完美答案，而是学会反馈、验证和迭代。
+              </p>
+            </div>
+          </article>
+        </div>
+
+        <div class="note-banner reveal">
+          <span class="note-mark" aria-hidden="true">!</span>
+          <span>
+            说明：不同版本的 Codex 和模型服务配置方式可能不同。笔记记录的是课程实践思路，
+            实际配置请以课堂演示、软件当前界面和官方文档为准。
+          </span>
+        </div>
+
+        <div class="workflow reveal">
+          <article class="workflow-card">
+            <div class="workflow-label"><span>01</span><span>Describe</span></div>
+            <h3>描述目标</h3>
+            <p>说明要做什么、给谁看、需要哪些内容和限制。</p>
+          </article>
+          <article class="workflow-card">
+            <div class="workflow-label"><span>02</span><span>Generate</span></div>
+            <h3>生成初稿</h3>
+            <p>由模型协助梳理结构、撰写文案、生成基础代码。</p>
+          </article>
+          <article class="workflow-card">
+            <div class="workflow-label"><span>03</span><span>Review</span></div>
+            <h3>人工检查</h3>
+            <p>核对事实、预览效果、发现错误并补充个人思考。</p>
+          </article>
+          <article class="workflow-card">
+            <div class="workflow-label"><span>04</span><span>Iterate</span></div>
+            <h3>继续迭代</h3>
+            <p>把反馈转化为新要求，逐步完善成可发布的作品。</p>
+          </article>
+        </div>
+
+        <div class="code-panel">
+          <div class="code-window reveal">
+            <div class="window-bar">
+              <span class="window-title">prompt-example.txt</span>
+              <button class="copy-button" type="button" data-copy-target="promptText">复制提示词</button>
+            </div>
+            <pre id="promptText">请为“人工智能应用课程学习笔记”制作一个单页网页。
+
+目标：
+让第一次接触 AI 工具的同学看懂课程内容。
+
+必须包含：
+1. 学习人工智能应用的好处；
+2. DeepSeek 与 Codex 的连接和协作思路；
+3. 注册 GitHub 并发布网页的步骤；
+4. 常见问题与安全提醒。
+
+设计要求：
+中文排版清晰，有学习笔记气质，
+适配手机，不依赖外部图片和框架。
+
+请先完成可运行版本，再检查链接、内容与移动端效果。</pre>
+          </div>
+          <div class="prompt-guide reveal">
+            <h3>一个好提示词，通常包含四件事</h3>
+            <div class="guide-item">
+              <span class="guide-check" aria-hidden="true">✓</span>
+              <div><strong>任务</strong><span>明确希望 AI 完成什么，而不只是给一个主题。</span></div>
+            </div>
+            <div class="guide-item">
+              <span class="guide-check" aria-hidden="true">✓</span>
+              <div><strong>背景</strong><span>说明读者是谁、内容来自哪里、为什么要做。</span></div>
+            </div>
+            <div class="guide-item">
+              <span class="guide-check" aria-hidden="true">✓</span>
+              <div><strong>限制</strong><span>列出必须包含或必须避免的内容、技术与风格。</span></div>
+            </div>
+            <div class="guide-item">
+              <span class="guide-check" aria-hidden="true">✓</span>
+              <div><strong>验收</strong><span>说明怎样才算完成，例如可预览、能适配手机。</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="publish">
+      <div class="shell publish-grid">
+        <div class="publish-intro reveal">
+          <span class="section-kicker">03 · GitHub Publishing</span>
+          <h2>从本地文件<br>到公开链接</h2>
+          <p>
+            GitHub 不只是一个代码托管网站，也可以成为学习档案与作品集。
+            下面的流程适合第一次发布静态网页的同学。
+          </p>
+          <a class="big-link" href="https://github.com/signup" target="_blank" rel="noopener noreferrer">
+            打开 GitHub 注册页面 <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+
+        <div class="publish-steps">
+          <article class="publish-step reveal">
+            <div class="publish-step-num" aria-hidden="true">01</div>
+            <div>
+              <h3>注册 GitHub 账号</h3>
+              <p>
+                准备邮箱，设置用户名和强密码，完成邮箱验证。建议开启双重验证，
+                并认真填写个人资料。用户名会出现在仓库和公开链接中。
+              </p>
+              <div class="chip-row">
+                <span class="chip">Email</span>
+                <span class="chip">Username</span>
+                <span class="chip">2FA</span>
+              </div>
+            </div>
+          </article>
+          <article class="publish-step reveal">
+            <div class="publish-step-num" aria-hidden="true">02</div>
+            <div>
+              <h3>创建新仓库</h3>
+              <p>
+                点击右上角“+”号，选择 New repository。填写仓库名称，
+                可勾选 Public，并勾选 Add a README file。
+                如果要直接发布网页，建议提前规划好 <code>index.html</code>。
+              </p>
+              <div class="chip-row">
+                <span class="chip">New repository</span>
+                <span class="chip">Public</span>
+                <span class="chip">README</span>
+              </div>
+            </div>
+          </article>
+          <article class="publish-step reveal">
+            <div class="publish-step-num" aria-hidden="true">03</div>
+            <div>
+              <h3>上传网页文件</h3>
+              <p>
+                在仓库中使用 Add file → Upload files，上传本页对应的
+                <code>index.html</code>。等待上传完成后点击 Commit changes，
+                把文件正式提交到仓库。
+              </p>
+              <div class="chip-row">
+                <span class="chip">Add file</span>
+                <span class="chip">Upload files</span>
+                <span class="chip">Commit changes</span>
+              </div>
+            </div>
+          </article>
+          <article class="publish-step reveal">
+            <div class="publish-step-num" aria-hidden="true">04</div>
+            <div>
+              <h3>开启 GitHub Pages</h3>
+              <p>
+                进入仓库 Settings → Pages。在 Build and deployment 中选择
+                Deploy from a branch，再选择 main 分支和 / (root) 文件夹并保存。
+                GitHub 会生成一个公开访问地址。
+              </p>
+              <div class="chip-row">
+                <span class="chip">Settings</span>
+                <span class="chip">Pages</span>
+                <span class="chip">main / root</span>
+              </div>
+            </div>
+          </article>
+          <article class="publish-step reveal">
+            <div class="publish-step-num" aria-hidden="true">05</div>
+            <div>
+              <h3>等待部署并访问</h3>
+              <p>
+                首次发布通常需要几分钟。刷新 Pages 设置页，看到访问链接后打开检查。
+                如果页面暂时出现 404，可稍等后重试，并确认首页文件名是
+                <code>index.html</code>、分支与目录设置正确。
+              </p>
+              <div class="chip-row">
+                <span class="chip">Actions</span>
+                <span class="chip">Visit site</span>
+                <span class="chip">index.html</span>
+              </div>
+            </div>
+          </article>
+          <article class="publish-step reveal">
+            <div class="publish-step-num" aria-hidden="true">06</div>
+            <div>
+              <h3>持续更新学习记录</h3>
+              <p>
+                以后修改网页时，再次上传新版本并提交即可。GitHub 会保留每次提交记录，
+                让学习过程、修改思路和作品迭代都有迹可循。
+              </p>
+              <div class="chip-row">
+                <span class="chip">Edit</span>
+                <span class="chip">Commit</span>
+                <span class="chip">Publish</span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-paper-deep">
+      <div class="shell">
+        <div class="section-heading reveal">
+          <div>
+            <span class="section-kicker">04 · Troubleshooting</span>
+            <h2>发布前，再看一遍<br>这份避坑清单。</h2>
+          </div>
+          <p>
+            大部分新手问题来自文件路径、密钥权限和等待时间。
+            遇到错误时先读提示，再从最小范围逐项排查。
+          </p>
+        </div>
+        <div class="checklist">
+          <article class="check-card reveal">
+            <span class="symbol" aria-hidden="true">↯</span>
+            <h3>密钥绝不公开</h3>
+            <p>不要把 API Key 写进 HTML、README 或提交记录。若误传，立即删除并作废密钥。</p>
+          </article>
+          <article class="check-card reveal">
+            <span class="symbol" aria-hidden="true">◎</span>
+            <h3>核对首页文件名</h3>
+            <p>GitHub Pages 默认读取根目录的 index.html，注意大小写和扩展名。</p>
+          </article>
+          <article class="check-card reveal">
+            <span class="symbol" aria-hidden="true">⌁</span>
+            <h3>部署需要一点时间</h3>
+            <p>刚开启 Pages 时不要频繁改动设置，等待状态变为成功后再访问。</p>
+          </article>
+          <article class="check-card reveal">
+            <span class="symbol" aria-hidden="true">Aa</span>
+            <h3>检查中文显示</h3>
+            <p>网页应声明 UTF-8 字符集，让浏览器正确显示中文，避免乱码。</p>
+          </article>
+          <article class="check-card reveal">
+            <span class="symbol" aria-hidden="true">↔</span>
+            <h3>测试手机与电脑</h3>
+            <p>缩小浏览器窗口或使用手机打开，检查文字、按钮和导航是否错位。</p>
+          </article>
+          <article class="check-card reveal">
+            <span class="symbol" aria-hidden="true">✓</span>
+            <h3>复核 AI 生成内容</h3>
+            <p>检查事实、链接和步骤是否符合当前软件。公开内容应由本人最终确认。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-dark" id="summary">
+      <div class="shell takeaways">
+        <div class="reveal">
+          <span class="section-kicker">05 · Reflection</span>
+          <p class="takeaway-quote">“AI 不是替我做完成，<br>而是帮我把想法做出来。”</p>
+        </div>
+        <div class="takeaway-list">
+          <article class="takeaway reveal">
+            <span class="takeaway-index">01</span>
+            <div>
+              <h3>先定义问题，再调用工具</h3>
+              <p>工具越强大，目标与限制越要清楚。模糊的提问只会得到模糊的结果。</p>
+            </div>
+          </article>
+          <article class="takeaway reveal">
+            <span class="takeaway-index">02</span>
+            <div>
+              <h3>把 AI 看作协作伙伴</h3>
+              <p>让它提供草稿、思路与检查，人负责取舍、验证和最终表达。</p>
+            </div>
+          </article>
+          <article class="takeaway reveal">
+            <span class="takeaway-index">03</span>
+            <div>
+              <h3>公开分享会倒逼学习</h3>
+              <p>当作品要被别人看见，结构、准确性和表达都会变得更清晰。</p>
+            </div>
+          </article>
+          <article class="takeaway reveal">
+            <span class="takeaway-index">04</span>
+            <div>
+              <h3>真正的能力来自持续迭代</h3>
+              <p>第一版只是开始。每次检查、修改与提交，都是对工具的进一步掌握。</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="ending">
+      <div class="shell">
+        <div class="ending-mark reveal" aria-hidden="true">AI</div>
+        <h2 class="reveal">每一次发布，<br>都是学习被看见的开始。</h2>
+        <p class="reveal">把这份笔记留在 GitHub 上，继续记录下一次尝试、修改和新发现。</p>
+        <a class="button button-primary reveal" href="https://github.com/" target="_blank" rel="noopener noreferrer">
+          前往 GitHub <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="shell footer-inner">
+      <span>© 2026 人工智能应用课程学习笔记</span>
+      <span class="footer-note"><span aria-hidden="true">◌</span> 持续学习，持续迭代</span>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">提示词已复制</div>
+
+  <script>
+    const nav = document.getElementById("nav");
+    const progress = document.querySelector(".progress");
+    const menuButton = document.getElementById("menuButton");
+    const navLinks = document.getElementById("navLinks");
+    const toast = document.getElementById("toast");
+
+    function updatePageState() {
+      const scrollTop = window.scrollY;
+      const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+      nav.classList.toggle("is-scrolled", scrollTop > 12);
+      progress.style.width = (scrollable > 0 ? (scrollTop / scrollable) * 100 : 0) + "%";
+    }
+
+    window.addEventListener("scroll", updatePageState, { passive: true });
+    updatePageState();
+
+    menuButton.addEventListener("click", () => {
+      const isOpen = navLinks.classList.toggle("is-open");
+      menuButton.setAttribute("aria-expanded", String(isOpen));
+      menuButton.setAttribute("aria-label", isOpen ? "关闭导航菜单" : "打开导航菜单");
+    });
+
+    navLinks.addEventListener("click", (event) => {
+      if (event.target.closest("a")) {
+        navLinks.classList.remove("is-open");
+        menuButton.setAttribute("aria-expanded", "false");
+      }
+    });
+
+    let toastTimer;
+    document.querySelectorAll("[data-copy-target]").forEach((button) => {
+      button.addEventListener("click", async () => {
+        const target = document.getElementById(button.dataset.copyTarget);
+        try {
+          await navigator.clipboard.writeText(target.textContent.trim());
+          toast.textContent = "提示词已复制";
+        } catch {
+          toast.textContent = "请手动选择文字复制";
+        }
+        toast.classList.add("is-visible");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("is-visible"), 1800);
+      });
+    });
+
+    const revealItems = document.querySelectorAll(".reveal");
+    if ("IntersectionObserver" in window) {
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.1, rootMargin: "0px 0px -30px" });
+      revealItems.forEach((item) => observer.observe(item));
+    } else {
+      revealItems.forEach((item) => item.classList.add("is-visible"));
+    }
+  </script>
+</body>
+</html>
